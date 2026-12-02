@@ -59,15 +59,15 @@
                                                         {if $metron['ios_account'] != ''}
                                                         {if $user->class >= $metron['ios_class'] && $user->class != 10}
                                                         <div class="input-group mb-3 col-md-8 col-lg-8">
-                                                            <input type="text" class="form-control" value="{$metron['ios_account']}" disabled="disabled">
+                                                            <input type="text" class="form-control" value="{$metron['ios_account']|escape:'html'}" disabled="disabled">
                                                             <div class="input-group-append">
-                                                                <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$metron['ios_account']}">复制账号</button>
+                                                                <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$metron['ios_account']|escape:'html'}">复制账号</button>
                                                             </div>
                                                         </div>
                                                         <div class="input-group mb-3 col-md-8 col-lg-8">
-                                                            <input type="text" class="form-control" value="{$metron['ios_password']}" disabled="disabled">
+                                                            <input type="text" class="form-control" value="{$metron['ios_password']|escape:'html'}" disabled="disabled">
                                                             <div class="input-group-append">
-                                                                <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$metron['ios_password']}">复制密码</button>
+                                                                <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$metron['ios_password']|escape:'html'}">复制密码</button>
                                                             </div>
                                                         </div>
                                                         <p class="mb-2">如果账号被锁定，可联系管理员等待解锁，也可自行从其他渠道获取</p>

@@ -498,12 +498,20 @@ class UserController extends BaseController
             return $this->view()->display('user/tutorial/faq.tpl');
         }
         $apple_accounts = $this->apple();
+        $metron = MetronSetting::getPublicSetting();
+        if (!empty($metron['appleauto_share_url'])) {
+            // Keep the existing templates and class checks; replace only their
+            // account data. An upstream failure must not reveal stale credentials.
+            $metron['ios_account'] = $apple_accounts[0]['username'] ?? '';
+            $metron['ios_password'] = $apple_accounts[0]['password'] ?? '';
+        }
         $opts['os'] = str_replace(' ','',$opts['os']);
         $opts['client'] = str_replace(' ','',$opts['client']);
         if ($opts['os'] != '' && $opts['client'] != '') {
             $url = 'user/tutorial/'.$opts['os'].'/'.$opts['client'].'.tpl';
             return $this->view()
                 ->assign('apple_accounts', $apple_accounts)
+                ->assign('metron', $metron)
                 ->assign('subInfo', LinkController::getSubinfo($this->user, 0))
                 ->assign('mergeSub', Config::get('mergeSub'))
                 ->assign('subUrl', Config::get('subUrl'))
