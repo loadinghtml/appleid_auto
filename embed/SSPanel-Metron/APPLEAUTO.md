@@ -1,20 +1,100 @@
-# AppleAuto 共享账号
+# SSPanel-Metron 首次接入 AppleAuto
 
-使用原版共享账号页面外观。打开或手动刷新页面时，服务器请求分享 API 并按邮箱更新密码；不使用 JS 或定时刷新。首页、教程页共用同一服务，首页已处理空账号列表。
+本说明适用于已安装 SSPanel-Metron、首次接入 AppleAuto 的站点。共享账号页使用 Metron 原版卡片，打开或手动刷新页面时获取最新密码，保留会员等级、隐藏密码和点击复制方式。
 
-在已有 `config/.metron_setting.php` 中添加：
+## 1. 准备 AppleAuto 分享 API
+
+先部署并配置好 AppleAuto，确认需要分享的账号已启用、检查状态正常，再创建分享页面。
+
+- 启用分享页面，确认未过期。
+- 将面板来源地址加入分享 API 白名单，例如 `https://panel.example.com`。来源包含协议、域名及非默认端口，不含路径。
+- 记录完整的分享 API 地址，例如 `https://apple.example.com/shareapi/分享码`。
+- 如设置了分享密码，将密码 URL 编码后追加到地址末尾：`https://apple.example.com/shareapi/分享码/分享密码`。
+
+这里填写分享 API 地址，不是 `/share/` 页面地址，也不使用任务容器的全局 `API_KEY`。
+
+## 2. 安装适配文件
+
+以本目录为起点，将以下 5 个文件按相对路径复制到 Metron 面板根目录：
+
+| 文件 | 用途 |
+| --- | --- |
+| `src/Services/AppleAuto.php` | 统一请求分享 API |
+| `src/Controllers/UserController.php` | 获取账号、渲染共享页面及处理首页空列表 |
+| `app/routes.php` | 注册共享账号页面路由 |
+| `resources/views/metron/user/shared_account.tpl` | 原版共享账号页面 |
+| `resources/views/metron/user/tutorial/iOS/Shadowrocket.tpl` | iOS 教程模板 |
+
+覆盖前备份面板对应文件。控制器和路由均为完整文件；如果面板已经有其他定制，请合并 AppleAuto 相关方法、赋值和路由，保留站点自身功能。
+
+共享页面路由已经包含在提供的 `app/routes.php` 中，无需再次添加。手动合并时，在原有 `/user` 登录路由组内，将 `/shared_account` 原路由替换为：
+
+```php
+$this->get('/shared_account', App\Controllers\UserController::class . ':sharedAccounts');
+```
+
+同一路径只注册一次，保持原有登录中间件。
+
+## 3. 配置分享 API
+
+在面板实际使用的 `config/.metron_setting.php` 中添加以下两项，并替换为自己的地址。注意文件名开头有点；文件已处于 PHP 模式时不要再次添加 `<?php`。
 
 ```php
 $_MT['appleauto_share_url'] = 'https://apple.example.com/shareapi/分享码';
 $_MT['appleauto_share_origin'] = 'https://panel.example.com';
 ```
 
-有分享密码时，URL 编码后追加到 URL 末尾。AppleAuto 的 API 白名单需要允许所填 Origin。保留原有 `shared_account`、账号名称、会员等级、`hidepawd` 等配置，AppleID 中的 `account` 应与 API 返回的邮箱一致。只取 API 中状态正常的记录；获取失败或匹配失败时显示获取失败提示，不沿用配置密码。
+`appleauto_share_origin` 必须与第 1 步的白名单一致。分享地址和 Origin 统一在这里配置，`AppleAuto.php` 中无需填写。
 
-若之前在配置文件中加入了调用 AppleAuto 的立即执行函数，请移除该段请求代码，避免重复请求。其他配置保留。旧版定时刷新的 JS 和刷新路由均不再使用。
+`config/.metron_setting.example.php` 是配置示例，不会自动替代实际配置文件；只合并所需配置，不要用示例整份覆盖站点配置。
 
-升级后清理 Smarty 编译缓存，必要时重载 PHP OPcache。无需新依赖或数据库迁移。生产环境的配置文件被 Git 忽略，拉取代码不会自动添加新配置项，需要手动添加上面两项。
+## 4. 配置共享账号
 
-安装时将代码文件按相对路径放入面板，已有定制请合并 AppleAuto 相关方法和赋值。`app/routes.php` 中共享账号路由应指向 `UserController::sharedAccounts`，保持位于原有 `/user` 登录路由组内，不要重复注册。配置示例只合并 AppleAuto 的两项配置，不要覆盖已有生产配置。
+在同一配置文件的 `shared_account` 中配置 AppleID。下面是一个示例；已有其他共享账号时，保留其他分组，只调整 AppleID 部分。
 
-本目录仅提供 AppleAuto 适配，不包含客户端 API、令牌撤销或专用订阅方案。密码、两步验证等原有保存逻辑保持 Metron 原版，不依赖 ClientTokenSecurity。
+```php
+$_MT['shared_account_enable'] = true;
+$_MT['shared_account'] = [
+    'AppleID' => [
+        'show' => true,
+        [
+            'name' => 'iOS 共享账号',
+            'account' => 'apple@example.com',
+            'passwd' => '暂时无法获取密码，请稍后刷新',
+            'class' => 1,
+            'check' => false,
+            'hidepawd' => true,
+        ],
+    ],
+];
+```
+
+- `account`：填写 AppleAuto 分享 API 中对应的 `username`，按邮箱匹配，忽略大小写和首尾空格。
+- `passwd`：不需要手动填写真实密码，渲染页面时由 AppleAuto 数据替换。
+- `class`：允许查看该账号的最低会员等级，示例为 1 级。
+- `hidepawd`：`true` 时显示原版“点击复制后在密码框粘贴”，`false` 时直接显示密码。
+- `check`：建议设为 `false`。原面板的“检测账号”属于独立的 Apple 登录检测逻辑，不会使用本次页面获取的动态密码。
+
+多个 AppleID 可在该分组内继续添加账号数组，每项分别设置邮箱、名称和权限。程序按邮箱匹配，不会将第一条密码应用到所有账号。
+
+## 5. 检查运行环境并验证
+
+沿用面板现有 PHP 环境，无需安装新依赖、修改数据库或重新构建 AppleAuto 镜像。PHP 需要开启 `allow_url_fopen`，且服务器能访问 AppleAuto 并正常验证 HTTPS 证书。
+
+安装后清除 Smarty 编译缓存；若 PHP OPcache 不自动检查文件变更，重载 PHP 服务。如果面板通过容器部署，将文件放入面板的持久化目录或更新面板镜像。
+
+使用满足账号等级要求的会员登录，打开 `https://panel.example.com/user/shared_account`，确认账号卡片和复制密码功能正常。AppleAuto 更新密码后，手动刷新此页面即可重新获取。
+
+需要排查连接时，可在面板服务器执行下面的请求，将地址换成自己的配置。返回数据含真实密码，请勿公开请求结果。
+
+```bash
+curl -i \
+  -H 'Origin: https://panel.example.com' \
+  'https://apple.example.com/shareapi/分享码'
+```
+
+- 返回 `403`：检查分享是否启用、是否过期、Origin 白名单和分享密码。
+- 返回账号列表但页面未获取到密码：检查配置邮箱是否匹配，账号是否处于正常状态。
+- 请求失败：检查网络、PHP `allow_url_fopen` 和 CA 证书。保持 HTTPS 证书验证开启。
+
+API 请求超时为 5 秒。获取失败、账号异常或未匹配时显示失败提示，不使用配置中的旧密码；首页空列表显示空账号密码。共享页面禁止缓存，不使用 JS 定时刷新，也不会触发 Apple 登录、解锁或改密。
