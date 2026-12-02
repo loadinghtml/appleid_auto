@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Services\{
+    ClientTokenSecurity,
     Auth,
     Mail,
     Config,
@@ -14,6 +15,7 @@ use App\Models\{
     Ann,
     Code,
     Node,
+    Paylist,
     Shop,
     User,
     Token,
@@ -63,10 +65,14 @@ class UserController extends BaseController
 
         $GtSdk = null;
         $recaptcha_sitekey = null;
+        $turnstile_site_key = null;
         if ($_ENV['enable_checkin_captcha'] == true) {
             switch ($_ENV['captcha_provider']) {
                 case 'recaptcha':
                     $recaptcha_sitekey = $_ENV['recaptcha_sitekey'];
+                    break;
+                case 'turnstile':
+                    $turnstile_site_key = $_ENV['turnstile_site_key'];
                     break;
                 case 'geetest':
                     $uid = time() . random_int(1, 10000);
@@ -114,6 +120,7 @@ class UserController extends BaseController
             ->assign('subUrl', $_ENV['subUrl'])
             ->registerClass('URL', URL::class)
             ->assign('recaptcha_sitekey', $recaptcha_sitekey)
+            ->assign('turnstile_site_key', $turnstile_site_key)
             ->assign('subInfo', LinkController::getSubinfo($this->user, 0))
             ->assign('getClient', $token)
             ->display('user/index.tpl');
@@ -303,7 +310,7 @@ class UserController extends BaseController
 
         // 开启用户二步验证
         $user->ga_enable = 1;
-        $user->save();
+        ClientTokenSecurity::saveCredentials($user);
 
         $res['ret'] = 1;
         $res['msg'] = '成功开启二步验证';
@@ -330,7 +337,7 @@ class UserController extends BaseController
         }
 
         $user->ga_enable = $enable;
-        $user->save();
+        ClientTokenSecurity::saveCredentials($user);
 
 
         $res['ret'] = 1;
@@ -364,7 +371,7 @@ class UserController extends BaseController
         $secret = $ga->createSecret();
 
         $user->ga_token = $secret;
-        $user->save();
+        ClientTokenSecurity::saveCredentials($user);
         return $response->withStatus(302)->withHeader('Location', '/user/edit');
     }
 
@@ -665,7 +672,7 @@ class UserController extends BaseController
         }
         $hashPwd = Hash::passwordHash($pwd);
         $user->pass = $hashPwd;
-        $user->save();
+        ClientTokenSecurity::saveCredentials($user);
 
         $user->clean_link();
 
@@ -966,6 +973,10 @@ class UserController extends BaseController
         $bought->save();
 
         $shop->buy($user);
+
+        if (MetronSetting::get('recharge_enable')){
+            Metron::recharge($shop->id, $user);
+        }
 
         $res['ret'] = 1;
         $res['msg'] = '购买成功';
@@ -1280,6 +1291,16 @@ class UserController extends BaseController
                     } else {
                         $json = file_get_contents('https://recaptcha.net/recaptcha/api/siteverify?secret=' . $_ENV['recaptcha_secret'] . '&response=' . $recaptcha);
                         $ret = json_decode($json)->success;
+                    }
+                    break;
+                case 'turnstile':
+                    $turnstileResponse = $request->getParam('cf_turnstile_response');
+                    if ($turnstileResponse == '') {
+                        $ret = false;
+                    } else {
+                        $secretKey = $_ENV['turnstile_secret_key'];
+                        $result = Tools::requestTurnstile($secretKey, $turnstileResponse, $_SERVER['REMOTE_ADDR']);
+                        $ret = isset($result['success']) && $result['success'];
                     }
                     break;
                 case 'geetest':
