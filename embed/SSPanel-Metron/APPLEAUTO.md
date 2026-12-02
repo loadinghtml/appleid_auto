@@ -15,10 +15,6 @@ $_MT['appleauto_share_origin'] = 'https://panel.example.com';
 
 升级后清理 Smarty 编译缓存，必要时重载 PHP OPcache。无需新依赖或数据库迁移。生产环境的配置文件被 Git 忽略，拉取代码不会自动添加新配置项，需要手动添加上面两项。
 
-客户端专用订阅还需要在已有 `config/appprofile.php` 末尾添加：
+安装时将代码文件按相对路径放入面板，已有定制请合并 AppleAuto 相关方法和赋值。`app/routes.php` 中共享账号路由应指向 `UserController::sharedAccounts`，保持位于原有 `/user` 登录路由组内，不要重复注册。配置示例只合并 AppleAuto 的两项配置，不要覆盖已有生产配置。
 
-```php
-$_ENV['Clash_Profiles']['maomaoyun'] = require __DIR__ . '/clash-maomaoyun.php';
-```
-
-不要覆盖已有配置数组。示例配置已包含注册项，已有站点需手动添加。
+本目录仅提供 AppleAuto 适配，不包含客户端 API、令牌撤销或专用订阅方案。密码、两步验证等原有保存逻辑保持 Metron 原版，不依赖 ClientTokenSecurity。

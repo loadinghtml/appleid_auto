@@ -478,10 +478,6 @@ return function (SlimApp $app) {
 
     // api
     $app->group('/api', function () {
-        $this->post('/client/login', App\Controllers\Api\Client\MetronClientController::class . ':login');
-        $this->post('/client/session', App\Controllers\Api\Client\MetronClientController::class . ':session');
-        $this->post('/client/support', App\Controllers\Api\Client\MetronClientController::class . ':support');
-        $this->post('/client/logout', App\Controllers\Api\Client\MetronClientController::class . ':logout');
         $this->get('/token/{token}', App\Controllers\Api\V1\ApiController::class . ':token');
         $this->post('/token',        App\Controllers\Api\V1\ApiController::class . ':newToken');
         $this->get('/node',          App\Controllers\Api\V1\ApiController::class . ':node')->add(new Api());
