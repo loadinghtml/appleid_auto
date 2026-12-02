@@ -10,7 +10,6 @@ from json import loads
 
 import ddddocr
 import schedule
-import urllib3
 from requests import get, post
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -20,7 +19,6 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 from proxy_bridge import LocalSocks5Bridge, get_bridge_advertise_host, parse_socks5_proxy
 
-urllib3.disable_warnings()
 
 VERSION = "v2.0-20251229"
 parser = argparse.ArgumentParser(description="")
@@ -61,7 +59,8 @@ class API:
     def get_config(self, id):
         try:
             result = loads(post(f"{self.url}/api/get_task_info",
-                                verify=False,
+                                verify=True,
+                                timeout=(5, 30),
                                 headers={'key': self.key},
                                 data={
                                     "id": id
@@ -82,7 +81,8 @@ class API:
     def update(self, username, password, status, message):
         try:
             result = loads(post(f"{self.url}/api/update_account",
-                                verify=False,
+                                verify=True,
+                                timeout=(5, 30),
                                 headers={'key': self.key},
                                 data={
                                     "username": username,
@@ -108,7 +108,8 @@ class API:
         try:
             result = loads(
                 post(f"{self.url}/api/get_password",
-                     verify=False,
+                     verify=True,
+                     timeout=(5, 30),
                      headers={'key': self.key},
                      data={
                          "username": username,
@@ -128,7 +129,8 @@ class API:
         try:
             result = loads(
                 post(f"{self.url}/api/report_proxy_error",
-                     verify=False,
+                     verify=True,
+                     timeout=(5, 30),
                      headers={'key': self.key},
                      data={"id": proxy_id}).text)
         except BaseException as e:
@@ -144,7 +146,8 @@ class API:
         try:
             result = loads(
                 post(f"{self.url}/api/disable_account",
-                     verify=False,
+                     verify=True,
+                     timeout=(5, 30),
                      headers={'key': self.key},
                      data={"username": username}).text)
         except BaseException as e:

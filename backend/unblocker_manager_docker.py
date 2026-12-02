@@ -6,11 +6,9 @@ from json import loads, dumps
 
 import docker
 import schedule
-import urllib3
 from flask import Flask, request
 from requests import post
 
-urllib3.disable_warnings()
 
 prefix = "apple-auto_"
 image_name = "loadinghtml/appleid_auto:latest"
@@ -57,7 +55,8 @@ class API:
         try:
             result = loads(
                 post(f"{self.url}/api/get_backend_api",
-                     verify=False,
+                     verify=True,
+                     timeout=(5, 30),
                      headers={"key": self.key}).text)
         except Exception as e:
             logger.error("获取后端接口失败")
@@ -75,7 +74,8 @@ class API:
         try:
             result = loads(
                 post(f"{self.url}/api/get_task_list",
-                     verify=False,
+                     verify=True,
+                     timeout=(5, 30),
                      headers={"key": self.key}).text)
         except Exception as e:
             logger.error("获取任务列表失败")
