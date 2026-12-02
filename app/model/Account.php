@@ -43,34 +43,32 @@ class Account extends Model
 
     function deleteAccount($id): array
     {
-        if (!$this) {
-            $account = $this->fetch($id);
-        } else {
-            $account = $this;
-        }
+        $account = $this->fetch($id);
         if (!$account) {
             return ['status' => false, 'msg' => '账号不存在'];
         }
-        $pages = Db::table('share')
-            ->field('id, account_list')
-            ->where('locate(:id, account_list)', ['id' => $id])
-            ->column('id, account_list');
-        foreach ($pages as $page) {
-            $account_list = array_map('intval', explode(",", $page['account_list']));
-            if (count($account_list) == 1) {
-                Db::table('share')
-                    ->where('id', $page['id'])
-                    ->delete();
-                continue;
-            }
-            $account_list = array_diff($account_list, [$id]);
-            $account_list = implode(",", $account_list);
-            Db::table('share')
-                ->where('id', $page['id'])
-                ->update(['account_list' => $account_list]);
-        }
         $result = [];
-        $result['status'] = $account->delete();
+        $result['status'] = Db::transaction(function () use ($account, $id) {
+            $pages = Db::table('share')->field('id, account_list')
+                ->where('owner', $account->owner)->lock(true)->select();
+            foreach ($pages as $page) {
+                $ids = array_map('intval', explode(',', $page['account_list']));
+                if (!in_array((int)$id, $ids, true)) {
+                    continue;
+                }
+                $remaining = array_diff($ids, [(int)$id]);
+                if (!$remaining) {
+                    Db::table('share')->where('id', $page['id'])->delete();
+                } else {
+                    Db::table('share')->where('id', $page['id'])
+                        ->update(['account_list' => implode(',', $remaining)]);
+                }
+            }
+            if (!$account->delete()) {
+                throw new \RuntimeException('删除账号失败');
+            }
+            return true;
+        });
         // 通知后端接口
         if ($result['status']) {
             $backendService = Container::getInstance()->make('backendService');

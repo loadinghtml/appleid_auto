@@ -4,6 +4,7 @@
 <div class="card border">
     <h2 class="card-header bg-primary text-white text-center">{$action=="add"?"添加账号":"编辑账号"}</h2>
     <form action="" method="post" style="margin: 20px;">
+        {:csrf_field()}
         <div class="input-group mb-3">
             <span class="input-group-text" id="id">用户名</span>
             <input type="text" class="form-control" name="username" required autocomplete="off"

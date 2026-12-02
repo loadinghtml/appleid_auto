@@ -3,6 +3,7 @@
 <div class="card border">
     <h2 class="card-header bg-primary text-white text-center">{$action=="add"?"添加分享页":"编辑分享页"}</h2>
     <form action="" method="post" style="margin: 20px;">
+        {:csrf_field()}
         <div class="form-check form-switch mb-3">
             <input class="form-check-input" type="checkbox" name="enable" id="share_enable" value="1" {if $share->enable}checked{/if}>
             <label class="form-check-label" for="share_enable">启用分享页</label>

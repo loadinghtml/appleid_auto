@@ -53,7 +53,7 @@
                         <h3 class="card-title">账号信息</h3>
                         <h3 class="card-text">{$account->username}</h3>
                         {if $account->frontend_remark!=""}
-                            <p class="card-subtitle mb-2 text-muted" style="line-height: 25px">备注：{$account->frontend_remark|raw}</p>
+                            <p class="card-subtitle mb-2 text-muted" style="line-height: 25px">备注：{$account->frontend_remark|safe_share_html|raw}</p>
                         {/if}
                         <p class="card-subtitle mb-2 text-muted" style="line-height: 25px">上次检测时间：{$account->last_check}</p>
                         <p class="card-subtitle mb-2 text-muted" style="line-height: 25px">状态：
@@ -72,7 +72,11 @@
                                 onclick="alert_success()">复制密码
                         </button>
                         {if $account->min_manual_unlock!=0 && env('backend.enable_api')}
-                                <a href="/share/{$link}/{$account->id}/unlock" class="btn btn-warning">手动解锁</a>
+                                <form method="post" action="/share/{$link}/{$account->id}/unlock" style="display:inline">
+                                    {:csrf_field()}
+                                    <input type="hidden" name="password" value="{$sharePassword}">
+                                    <button type="submit" class="btn btn-warning">手动解锁</button>
+                                </form>
                         {/if}
                     </div>
                 </div>
@@ -82,7 +86,7 @@
         {/volist}
     </div>
     <br>
-    {$html|raw}
+    {$html|safe_share_html|raw}
 </div>
 {include file="user/footer"}
 </body>

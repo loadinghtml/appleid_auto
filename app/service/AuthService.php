@@ -20,6 +20,8 @@ class AuthService extends Service
         $user = Db::table('user')->where('username', $username)->find();
         if ($user) {
             if (password_verify($password, $user['password'])) {
+                Session::regenerate(true);
+                Session::delete('csrf_token');
                 Session::set('user_id', $user['id']);
                 return ['status' => true, 'msg' => '登录成功'];
             }

@@ -23,11 +23,7 @@ class Proxy extends Model
 
     public function updateProxy($id, $data): bool
     {
-        if (!$this) {
-            $proxy = $this->fetch($id);
-        } else {
-            $proxy = $this;
-        }
+        $proxy = $this->fetch($id);
         if (!$proxy) {
             return false;
         }
@@ -37,11 +33,7 @@ class Proxy extends Model
 
     public function updateUse($id): bool
     {
-        if (!$this) {
-            $proxy = $this->fetch($id);
-        } else {
-            $proxy = $this;
-        }
+        $proxy = $this->fetch($id);
         if (!$proxy) {
             return false;
         }
@@ -53,11 +45,7 @@ class Proxy extends Model
 
     public function setDisable($id): bool
     {
-        if (!$this) {
-            $proxy = $this->fetch($id);
-        } else {
-            $proxy = $this;
-        }
+        $proxy = $this->fetch($id);
         if (!$proxy) {
             return false;
         }
@@ -74,15 +62,10 @@ class Proxy extends Model
 
     public function deleteProxy($id): bool
     {
-        if (!$this) {
-            $proxy = $this->fetch($id);
-        } else {
-            $proxy = $this;
-        }
+        $proxy = $this->fetch($id);
         if (!$proxy) {
             return false;
         }
-        $proxy->delete();
-        return true;
+        return $proxy->delete();
     }
 }

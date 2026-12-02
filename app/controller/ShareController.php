@@ -30,7 +30,9 @@ class ShareController extends BaseController
         if (env("share_random")) {
             shuffle($accounts);
         }
-        return view('share/result', ['accounts' => $accounts, 'html' => $share->html, 'link' => $share->share_link])->header(['Cache-Control' => 'no-store']);
+        return view('share/result', ['accounts' => $accounts, 'html' => $share->html,
+            'link' => $share->share_link, 'sharePassword' => $request->param('password', '')])
+            ->header(['Cache-Control' => 'no-store']);
     }
 
     public function manualUnlock(Request $request): string

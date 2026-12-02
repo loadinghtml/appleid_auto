@@ -31,13 +31,7 @@ class User extends Model
         $id = $data['id'];
         $username = $data['username'];
         $password = $data['password'];
-        // 如果已经设置信息，则不再查询数据库
-        if (!$this) {
-            $user = new User();
-            $user = $user->fetch($id);
-        } else {
-            $user = $this;
-        }
+        $user = $this->fetch($id);
         if (!$user) {
             return ['status' => false, 'msg' => '用户不存在'];
         } else {

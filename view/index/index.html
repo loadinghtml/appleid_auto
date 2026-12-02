@@ -50,6 +50,7 @@
         <article id="login">
             <h2 class="major">登录</h2>
             <form action="/user/login" method="post">
+        {:csrf_field()}
                 <div class="field half first">
                     <label for="username">用户名</label>
                     <input type="text" name="username" id="username" placeholder="请输入用户名"/>
@@ -66,6 +67,7 @@
         <article id="register">
             <h2 class="major">注册</h2>
             <form action="/user/register" method="post">
+        {:csrf_field()}
                 <div class="field half first">
                     <label for="username">用户名</label>
                     <input type="text" name="username" id="username" placeholder="请输入用户名"/>

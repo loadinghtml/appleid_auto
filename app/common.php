@@ -29,16 +29,15 @@ function alert($type, $message, $delay, $dest): string
             $title = "";
             break;
     }
+    $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $options = json_encode(['icon' => $type, 'title' => $title, 'text' => $message,
+        'timer' => (int)$delay, 'showConfirmButton' => false, 'timerProgressBar' => true], $flags);
+    $destination = json_encode($dest, $flags);
+    $delay = (int)$delay;
     return "<script>window.onload = function() {
-            Swal.fire({
-            icon: '$type',
-            title: '$title',
-            text: '$message',
-            timer:$delay,
-            showConfirmButton: false,
-            timerProgressBar: true});
-            setTimeout(\"javascript:location.href='$dest'\", $delay);}
-            </script>";
+        Swal.fire($options);
+        setTimeout(function() { location.href = $destination; }, $delay);
+    };</script>";
 }
 
 function isMobile(): bool
@@ -103,4 +102,19 @@ function getUserIP(): string
         return '';
     }
     return $ip;
+}
+
+function csrf_token(): string
+{
+    return \app\service\CsrfToken::get();
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . csrf_token() . '">';
+}
+
+function safe_share_html($html): string
+{
+    return \app\service\ShareHtmlPolicy::clean((string)$html);
 }

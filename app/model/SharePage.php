@@ -51,11 +51,7 @@ class SharePage extends Model
         if (!$this->accountsBelongToOwner($data)) {
             return ['status' => false, 'msg' => '所选账号不存在或不属于分享页所有者'];
         }
-        if (!$this) {
-            $share = $this->fetch($id);
-        } else {
-            $share = $this;
-        }
+        $share = $this->fetch($id);
         if (!$share) {
             return ['status' => false, 'msg' => '分享链接不存在'];
         }
@@ -79,11 +75,7 @@ class SharePage extends Model
 
     public function deleteSharePage($id): array
     {
-        if (!$this) {
-            $share = $this->fetch($id);
-        } else {
-            $share = $this;
-        }
+        $share = $this->fetch($id);
         if (!$share) {
             return ['status' => false, 'msg' => '分享链接不存在'];
         }

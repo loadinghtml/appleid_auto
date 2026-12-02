@@ -58,11 +58,8 @@ class UserController extends BaseController
         } catch (Exception $e) {
             return alert("error", "参数错误", "2000", "/user/info");
         }
-        if ($user->updateUser($data)) {
-            return alert("success", "修改成功", "2000", "/user/info");
-        } else {
-            return alert("error", "修改失败", "2000", "/user/info");
-        }
+        $result = $user->updateUser($data);
+        return alert($result['status'] ? 'success' : 'error', $result['msg'], 2000, '/user/info');
     }
 
     public function login(): string
@@ -87,7 +84,8 @@ class UserController extends BaseController
 
     public function logout(): string
     {
-        Session::delete('user_id');
+        Session::clear();
+        Session::regenerate(true);
         return alert("success", "登出成功", "2000", "/index");
     }
 

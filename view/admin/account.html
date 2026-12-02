@@ -41,7 +41,7 @@
                     <td>{$account.min_manual_unlock ? $account.min_manual_unlock : "未启用"}</td>
                     <td>
                         {if env('backend.enable_api')}
-                        <a class="btn btn-yellow" href="/admin/account/{$account.id}/restart">重启任务</a>
+                        <form method="post" action="/admin/account/{$account.id}/restart" style="display:inline">{:csrf_field()}<button type="submit" class="btn btn-yellow">重启任务</button></form>
                         {/if}
                         <a class="btn btn-secondary" href="/admin/account/{$account.id}">编辑</a>
                         <button class="btn btn-danger delete-button" data-id="{$account.id}">删除</button>
@@ -75,7 +75,8 @@
                 if (result.value) {
                     // 发送DELETE请求
                     fetch('/admin/account/' + Id, {
-                        method: 'DELETE'
+                        method: 'DELETE',
+                        headers: {'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content}
                     }).then(function (response) {
                         // 处理服务器响应
                         if (response.ok) {

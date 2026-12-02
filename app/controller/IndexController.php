@@ -19,6 +19,6 @@ class IndexController extends BaseController
         if (Session::get('user_id')) {
             return redirect('/user/index');
         }
-        return view('index');
+        return view('index')->header(['Cache-Control' => 'no-store']);
     }
 }

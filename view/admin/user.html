@@ -64,7 +64,8 @@
                 if (result.value) {
                     // 发送DELETE请求
                     fetch('/admin/user/' + Id, {
-                        method: 'DELETE'
+                        method: 'DELETE',
+                        headers: {'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content}
                     }).then(function (response) {
                         // 处理服务器响应
                         if (response.ok) {

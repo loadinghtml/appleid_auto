@@ -59,11 +59,8 @@ class adminController extends BaseController
         } catch (Exception $e) {
             return alert("error", "参数错误", "2000", "/admin/user");
         }
-        if ($user->updateUser($data)) {
-            return alert("success", "修改成功", "2000", "/admin/user");
-        } else {
-            return alert("error", "修改失败", "2000", "/admin/user");
-        }
+        $result = $user->updateUser($data);
+        return alert($result['status'] ? 'success' : 'error', $result['msg'], 2000, '/admin/user');
     }
 
     public function userDelete($id): Json

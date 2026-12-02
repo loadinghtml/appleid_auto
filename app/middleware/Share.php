@@ -25,7 +25,7 @@ class Share
         }
         if ($share->password !== null && $share->password !== '') {
             if ($request->param('password') === null || $request->param('password') === '') {
-                return view('share/password', ['link' => $shareLink]);
+                return view('share/password', ['link' => $shareLink])->header(['Cache-Control' => 'no-store']);
             }
             if (!is_string($request->param('password')) || !hash_equals((string)$share->password, $request->param('password'))) {
                 return view('share/error', ['errorTitle' => '密码错误', 'errorMsg' => '分享链接密码错误']);

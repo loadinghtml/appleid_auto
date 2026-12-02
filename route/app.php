@@ -9,6 +9,7 @@
 // | Author: liu21st <liu21st@gmail.com>
 // +----------------------------------------------------------------------
 use app\middleware\Admin;
+use app\middleware\Csrf;
 use app\middleware\Api;
 use app\middleware\Auth;
 use app\middleware\Share;
@@ -25,7 +26,7 @@ Route::get('index', 'index/index');
 Route::group('user', function () {
     Route::post('login', 'user/login');
     Route::post('register', 'user/register');
-})->middleware(Auth::class);
+})->middleware([Csrf::class, Auth::class]);
 
 
 // 注册用户中心
@@ -38,7 +39,7 @@ Route::group('user', function () {
     // 账号相关
     Route::get('account/add', 'user/accountAdd');
     Route::post('account/add', 'user/accountUpdate');
-    Route::get('account/:id/restart', 'user/accountRestart');
+    Route::post('account/:id/restart', 'user/accountRestart');
     Route::get('account/:id', 'user/accountEdit');
     Route::post('account/:id', 'user/accountUpdate');
     Route::delete('account/:id', 'user/accountDelete');
@@ -60,8 +61,8 @@ Route::group('user', function () {
     // 任务记录
     Route::get('record', 'user/unlockRecord');
     //
-    Route::get('logout', 'user/logout');
-})->middleware(UserIndex::class);
+    Route::post('logout', 'user/logout');
+})->middleware([UserIndex::class, Csrf::class]);
 
 
 // 注册分享页API
@@ -70,7 +71,7 @@ Route::rule('shareapi/:link/[:password]', 'api/getSharepage')->middleware(ShareA
 Route::rule('share/', 'share/index')->middleware(Share::class);
 Route::group('share', function () {
     Route::get('/', 'share/index');
-    Route::rule('/:link/:id/unlock', 'share/manualUnlock', 'GET|POST');
+    Route::post('/:link/:id/unlock', 'share/manualUnlock')->middleware(Csrf::class);
     Route::rule('/:link', 'share/index');
 })->middleware(Share::class);
 
@@ -81,7 +82,7 @@ Route::group('admin', function () {
     Route::get('index', 'admin/index');
     Route::post('info', 'admin/updateUser');
     // 账号相关
-    Route::get('account/:id/restart', 'admin/accountRestart');
+    Route::post('account/:id/restart', 'admin/accountRestart');
     Route::post('account/add', 'admin/accountUpdate');
     Route::get('account/:id', 'admin/accountEdit');
     Route::post('account/:id', 'admin/accountUpdate');
@@ -107,7 +108,7 @@ Route::group('admin', function () {
     Route::get('proxy', 'admin/proxy');
     // 任务记录
     Route::get('record', 'admin/unlockRecord');
-})->middleware(Admin::class);
+})->middleware([Admin::class, Csrf::class]);
 
 // 注册API
 Route::group('api', function () {

@@ -5,6 +5,7 @@
 <div class="card border-dark">
     <h4 class="card-header bg-primary text-white text-center">个人信息</h4>
     <form action="" method="post" style="margin: 20px;">
+        {:csrf_field()}
         <div class="input-group mb-3">
             <span class="input-group-text" id="username">用户名</span>
             <input type="text" class="form-control" name="username"
