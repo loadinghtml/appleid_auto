@@ -63,15 +63,15 @@
                                                                 {foreach $apple_accounts as $account}
                                                                 <div class="row">
                                                                     <div class="input-group mb-3 col-md-8 col-lg-8">
-                                                                        <input type="text" class="form-control" value="{$account['username']}" disabled="disabled">
+                                                                        <input type="text" class="form-control" value="{$account['username']|escape:'html'}" disabled="disabled">
                                                                         <div class="input-group-append">
-                                                                            <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$account['username']}">复制账号</button>
+                                                                            <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$account['username']|escape:'html'}">复制账号</button>
                                                                         </div>
                                                                     </div>
                                                                     <div class="input-group mb-3 col-md-8 col-lg-8">
-                                                                        <input type="text" class="form-control" value="{$account['password']}" disabled="disabled">
+                                                                        <input type="text" class="form-control" value="{$account['password']|escape:'html'}" disabled="disabled">
                                                                         <div class="input-group-append">
-                                                                            <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$account['password']}">复制密码</button>
+                                                                            <button class="btn btn-primary copy-text" type="button" data-clipboard-text="{$account['password']|escape:'html'}">复制密码</button>
                                                                         </div>
                                                                     </div>
                                                                     <div class="input-group mb-3 col-md-8 col-lg-8">

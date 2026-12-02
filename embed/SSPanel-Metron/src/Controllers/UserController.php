@@ -57,13 +57,6 @@ use Exception;
  */
 class UserController extends BaseController
 {
-    // 在使用文档中显示共享AppleID
-    // 请查看 https://docs.appleidauto.org/api/sspanel-metron
-    // 分享页密码若没有请留空
-    private $share_url = "https://test.com/shareapi/kfcv50";
-    // 填写Metron站点的完整来源，须与分享API白名单一致；以下为示例。
-    private $share_origin = "https://example.com";
-    
     public function index($request, $response, $args)
     {
         $ssr_sub_token = LinkController::GenerateSSRSubCode($this->user->id, 0);
@@ -111,10 +104,10 @@ class UserController extends BaseController
             ->assign('class_left_days', $class_left_days)
             ->assign('paybacks_sum', $paybacks_sum)
             ->assign('ssr_sub_token', $ssr_sub_token)
-            ->assign('display_ios_class', $ios_accounts[0]['username'])
-            ->assign('display_ios_topup', $ios_accounts[0]['password'])
-            ->assign('ios_account', $_ENV['ios_account'])
-            ->assign('ios_password', $_ENV['ios_password'])
+            ->assign('display_ios_class', $_ENV['display_ios_class'])
+            ->assign('display_ios_topup', $_ENV['display_ios_topup'])
+            ->assign('ios_account', ($ios_accounts[0]['username'] ?? ''))
+            ->assign('ios_password', ($ios_accounts[0]['password'] ?? ''))
             ->assign('ann', $Ann)
             ->assign('geetest_html', $GtSdk)
             ->assign('mergeSub', $_ENV['mergeSub'])
@@ -447,38 +440,49 @@ class UserController extends BaseController
         return $this->view()->assign('anns', $Anns)->display('user/announcement.tpl');
     }
 
-    private function apple()
+    protected function apple()
     {
-        try {
-            $stream_opts = [
-                'ssl' => [
-                    'verify_peer' => true,
-                    'verify_peer_name' => true,
-                ],
-                'http' => [
-                    'method' => 'GET',
-                    'timeout' => 5,
-                    'ignore_errors' => true,
-                    'follow_location' => 0,
-                    'header' => [
-                        'Origin: ' . $this->share_origin,
-                        'Accept: application/json',
-                    ],
-                ],
-            ];
-            $result = file_get_contents($this->share_url, false, stream_context_create($stream_opts));
-            if ($result === false
-                || !isset($http_response_header[0])
-                || !preg_match('/^HTTP\/\S+\s+200(?:\s|$)/', $http_response_header[0])) {
-                return [];
-            }
-            $data = json_decode($result, true);
-            return is_array($data) && isset($data['accounts']) && is_array($data['accounts'])
-                ? $data['accounts']
-                : [];
-        } catch (Exception $error) {
-            return [];
+        return (new \App\Services\AppleAuto())->accounts();
+    }
+
+    public function sharedAccounts($request, $response, $args)
+    {
+        $response = $response->withHeader('Cache-Control', 'no-store, private');
+        if (!$this->user || !$this->user->isLogin) {
+            return $response->withStatus(401);
         }
+        $mt = MtAuth::Auth();
+        if (!$mt['ret']) {
+            $response->getBody()->write($mt['msg']);
+            return $response->withStatus(403);
+        }
+        $metron = MetronSetting::getPublicSetting();
+        $entries = $metron['shared_account']['AppleID'] ?? [];
+        $canFetch = false;
+        foreach ($entries as $key => $entry) {
+            if (!is_array($entry)) continue;
+            $entries[$key]['passwd'] = '暂时无法获取密码，请稍后刷新';
+            if (isset($entry['class']) && $this->user->class >= $entry['class']) {
+                $canFetch = true;
+            }
+        }
+        if (($metron['shared_account_enable'] ?? false) === true
+            && ($entries['show'] ?? false) === true && $canFetch) {
+            $passwords = [];
+            foreach ($this->apple() as $account) {
+                $passwords[strtolower(trim($account['username']))] = $account['password'];
+            }
+            foreach ($entries as $key => $entry) {
+                if (!is_array($entry) || !is_string($entry['account'] ?? null)
+                    || !isset($entry['class']) || $this->user->class < $entry['class']) continue;
+                $name = strtolower(trim($entry['account']));
+                if (isset($passwords[$name])) $entries[$key]['passwd'] = $passwords[$name];
+            }
+        }
+        $metron['shared_account']['AppleID'] = $entries;
+        $response->getBody()->write($this->view()->assign('metron', $metron)
+            ->fetch('user/shared_account.tpl'));
+        return $response;
     }
 
     public function tutorial($request, $response, $args)
