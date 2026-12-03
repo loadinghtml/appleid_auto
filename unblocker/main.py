@@ -302,18 +302,32 @@ class ID:
             return False
 
     def process_verify(self):
-        # 需要先调用login到达页面
+        # Only read the CAPTCHA image, and wait until its data has loaded.
         try:
-            img = WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.TAG_NAME, "img"))).get_attribute(
-                "src").strip().replace('data:image/jpeg;base64,', '')
-            img_bytes = base64.b64decode(img)
+            def captcha_image_ready(web_driver):
+                image = web_driver.find_element(By.CSS_SELECTOR, "iforgot-captcha img")
+                src = (image.get_attribute("src") or "").strip()
+                if not src.startswith("data:image/") or ";base64," not in src:
+                    return False
+                return src.split(",", 1)[1].strip() or False
+
+            img = WebDriverWait(driver, 10).until(captcha_image_ready)
+            img_bytes = base64.b64decode(img, validate=True)
             code = ocr.classification(img_bytes)
-            captcha_element = driver.find_element(By.CLASS_NAME, "captcha-input")
-            for char in code:
-                captcha_element.send_keys(char)
+            if not isinstance(code, str) or not code.strip():
+                raise ValueError("CAPTCHA recognition returned an empty answer")
+            code = code.strip()
+            captcha_element = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.CSS_SELECTOR, "iforgot-captcha .captcha-input")))
+            captcha_element.clear()
+            captcha_element.send_keys(code)
+            if captcha_element.get_attribute("value") != code:
+                raise ValueError("CAPTCHA input does not match the recognized answer")
         except BaseException as e:
             logger.error(lang_text.failOnGettingCaptcha)
-            print(e)
+            logger.error(e)
+            api.update_message(self.username, lang_text.failOnGettingCaptcha)
+            notification(lang_text.failOnGettingCaptcha)
             record_error()
             return False
         else:
