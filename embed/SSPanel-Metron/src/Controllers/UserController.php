@@ -467,7 +467,8 @@ class UserController extends BaseController
         $canFetch = false;
         foreach ($entries as $key => $entry) {
             if (!is_array($entry)) continue;
-            $entries[$key]['passwd'] = '暂时无法获取密码，请稍后刷新';
+            $entries[$key]['passwd'] = '';
+            $entries[$key]['appleauto_password_error'] = '暂时无法获取密码，请稍后刷新或联系管理员';
             if (isset($entry['class']) && $this->user->class >= $entry['class']) {
                 $canFetch = true;
             }
@@ -482,7 +483,10 @@ class UserController extends BaseController
                 if (!is_array($entry) || !is_string($entry['account'] ?? null)
                     || !isset($entry['class']) || $this->user->class < $entry['class']) continue;
                 $name = strtolower(trim($entry['account']));
-                if (isset($passwords[$name])) $entries[$key]['passwd'] = $passwords[$name];
+                if (isset($passwords[$name])) {
+                    $entries[$key]['passwd'] = $passwords[$name];
+                    unset($entries[$key]['appleauto_password_error']);
+                }
             }
         }
         $metron['shared_account']['AppleID'] = $entries;

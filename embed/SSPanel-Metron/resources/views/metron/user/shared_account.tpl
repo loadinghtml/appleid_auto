@@ -65,7 +65,11 @@
                                                                 <label>账号：</label>
                                                                 <div class="{$style[$theme_style]['shared']['item']} kanban-item copy-text cursor_onclick" data-clipboard-text="{$acc['account']|escape:'html'}">{$acc['account']|escape:'html'}</div>
                                                                 <label>密码：</label>
+                                                                {if $type@key === 'AppleID' && !empty($acc['appleauto_password_error'])}
+                                                                <div class="{$style[$theme_style]['shared']['item']} kanban-item" role="status">{$acc['appleauto_password_error']|escape:'html'}</div>
+                                                                {else}
                                                                 <div class="{$style[$theme_style]['shared']['item']} kanban-item copy-text cursor_onclick" data-clipboard-text="{$acc['passwd']|escape:'html'}">{if $acc['hidepawd'] === true}点击复制后在密码框粘贴{else}{$acc['passwd']|escape:'html'}{/if}</div>
+                                                                {/if}
                                                                 {else}
                                                                 <label>账号：</label>
                                                                 <div class="{$style[$theme_style]['shared']['item']} kanban-item">该账号仅 <span class="text-{$css[$fornum]}">{$metron['user_level'][$acc['class']]}[LV.{$acc['class']}]</span> 及以上会员可用</div>
