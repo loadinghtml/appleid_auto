@@ -10,6 +10,7 @@ from flask import Flask, request
 from requests import post
 
 
+VERSION = "11.45.15"
 prefix = "apple-auto_"
 image_name = "loadinghtml/appleid_auto:latest"
 parser = argparse.ArgumentParser(description="")
@@ -295,7 +296,7 @@ def remove_local_docker():
 
 
 def main():
-    logger.info("AppleAuto后端管理服务启动")
+    logger.info(f"AppleAuto后端管理服务启动 | v{VERSION}")
     api = API()
     backend_api_result = api.get_backend_api()
     global Local

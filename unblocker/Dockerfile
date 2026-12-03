@@ -13,4 +13,4 @@ ENV api_key=""
 ENV taskid=""
 ENV lang=""
 
-CMD python -u /app/main.py -api_url=$api_url -api_key=$api_key -taskid=$taskid -lang=$lang
+CMD python -u /app/main.py -api_url="$api_url" -api_key="$api_key" -taskid="$taskid" -lang="$lang"

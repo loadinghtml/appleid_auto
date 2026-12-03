@@ -1,7 +1,6 @@
 class zh_cn:
     def __init__(self):
         self.normal = "正常"
-        self.proVersion = "此版本已停止维护，如需继续使用，可更换AppleAutoPro，详细请见"
         self.ErrorRetrievingConfig = "获取配置失败"
         self.launch = "启动AppleID_Auto"
         self.failOnPasswordUpdate = "更新密码失败"
@@ -63,8 +62,6 @@ class zh_cn:
         self.LoginFail = "登录Apple ID失败，无法删除设备"
         self.missionFailed = "任务执行失败，等待下次检测"
         self.WDCloseError = "Webdriver关闭失败"
-        self.repoAddress = "项目地址"
-        self.TG_Group = "Telegram交流群"
         self.version = "当前版本"
         self.UnlockFail = "解锁失败"
         self.FailToChangePassword = "修改密码失败"
@@ -95,7 +92,6 @@ class zh_cn:
 class en_us:
     def __init__(self):
         self.normal = "Normal"
-        self.proVersion = "AppleAutoPro is now available, see details at"
         self.ErrorRetrievingConfig = "Error retrieving config"
         self.launch = "Launch AppleID_Auto"
         self.failOnPasswordUpdate = "Password update failed"
@@ -157,8 +153,6 @@ class en_us:
         self.LoginFail = "Login Apple ID failed, unable to remove device"
         self.missionFailed = "Mission failed, waiting for next check"
         self.WDCloseError = "Webdriver close failed"
-        self.repoAddress = "Project repo address"
-        self.TG_Group = "Telegram group"
         self.version = "Current version"
         self.UnlockFail = "Failed to unlock"
         self.FailToChangePassword = "Failed to change password"
@@ -190,7 +184,6 @@ class en_us:
 class vi_vn:
     def __init__(self):
         self.normal = "Bình thường"
-        self.proVersion = "AppleAutoPro đã có mặt, xem chi tiết tại"
         self.ErrorRetrievingConfig = "Lỗi khi truy xuất cấu hình"
         self.launch = "Khởi động AppleID_Auto"
         self.failOnPasswordUpdate = "Cập nhật mật khẩu thất bại"
@@ -252,8 +245,6 @@ class vi_vn:
         self.LoginFail = "Đăng nhập Apple ID thất bại, không thể xóa thiết bị"
         self.missionFailed = "Nhiệm vụ thất bại, đang chờ đợt kiểm tra tiếp theo"
         self.WDCloseError = "Đóng Webdriver thất bại"
-        self.repoAddress = "Địa chỉ repo dự án"
-        self.TG_Group = "Nhóm Telegram"
         self.version = "Phiên bản hiện tại"
         self.UnlockFail = "Mở khóa thất bại"
         self.FailToChangePassword = "Thay đổi mật khẩu thất bại"

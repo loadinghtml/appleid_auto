@@ -1,112 +1,161 @@
 #!/bin/bash
+set -Eeuo pipefail
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-PLAIN='\033[0m'
-BLUE="\033[36m"
+VERSION="11.45.15"
+BACKEND_IMAGE="loadinghtml/appleauto_backend:latest"
+WEBDRIVER_IMAGE="selenium/standalone-chrome"
+managed_names=()
+backup_names=()
+previous_running=()
+committed=false
+docker_installer=""
 
-echo "请选择语言 | Please select a language"
-echo -e "${YELLOW}Please note that the language you choose will affect the output of the backend program"
-echo -e "请注意，你选择的语言将影响后端程序的输出${PLAIN}"
-echo -e "${BLUE}However no support for language other than Chinese and English is provided in this installation script${PLAIN}"
-echo -e "${BLUE}但是本安装脚本仅提供中文和英文支持${PLAIN}"
-echo "1.简体中文(zh_cn)"
-echo "2.English(en_us)"
-echo "3.Vietnamese(vi_vn)"
-read -e language
-if [ $language != "1" ] && [ $language != "2" ] && [ $language != "3" ]; then
-    echo "输入错误，已退出 | Input error, exit"
-    exit;
-fi
-if [ $language == '1' ]; then
-  echo "以全新方式管理你的 Apple ID，基于密保问题的自动化Apple ID检测&解锁程序程序"
-  echo "项目地址：github.com/pplulee/appleid_auto"
-  echo "项目交流TG群：@appleunblocker"
-  echo "==============================================================="
-else
-  echo "Manage your Apple ID in a new way, an automated Apple ID detection & unlocking program based on security questions"
-  echo "Project address: github.com/pplulee/appleid_auto"
-  echo "Project discussion Telegram group: @appleunblocker"
-  echo "==============================================================="
-fi
-if docker >/dev/null 2>&1; then
-    echo "Docker已安装 | Docker is installed"
-else
-    echo "Docker未安装，开始安装…… | Docker is not installed, start installing..."
-    docker version > /dev/null || curl -fsSL get.docker.com | bash
-    systemctl enable docker && systemctl restart docker
-    echo "Docker安装完成 | Docker installed"
-fi
-if [ $language == '1' ]; then
-  echo "开始安装Apple_Auto后端"
-  echo "请输入API URL（前端域名，格式 http[s]://xxx.xxx）"
-  read -e api_url
-  echo "请输入API Key"
-  read -e api_key
-  echo "是否启用自动更新？(y/n)"
-  read -e auto_update
-  echo "请输入任务同步周期(单位:分钟，默认15)"
-  read -e sync_time
-  if [ "$sync_time" = "" ]; then
-      sync_time=15
-  fi
-  echo "是否部署Selenium Docker容器？(y/n)"
-  read -e run_webdriver
-else
-  echo "Start installing Apple_Auto backend"
-  echo "Please enter API URL (http://xxx.xxx)"
-  read -e api_url
-  echo "Please enter API Key"
-  read -e api_key
-  echo "Do you want to enable auto update? (y/n)"
-  read -e auto_update
-  echo "Please enter the task synchronization period (unit: minute, default 15)"
-  read -e sync_time
-  if [ "$sync_time" = "" ]; then
-      sync_time=15
-  fi
-  echo "Do you want to deploy Selenium Docker container? (y/n)"
-  read -e run_webdriver
-fi
-if [ "$run_webdriver" = "y" ]; then
-    echo "开始部署Selenium Docker容器 | Start deploying Selenium Docker container"
-    echo "请输入Selenium运行端口（默认4444） | Please enter Selenium running port (default 4444)"
-    read -e webdriver_port
-    if [ "$webdriver_port" = "" ]; then
-        webdriver_port=4444
+fail() {
+    printf '错误 | Error: %s\n' "$1" >&2
+    exit 1
+}
+
+container_exists() {
+    docker container inspect "$1" >/dev/null 2>&1
+}
+
+finish() {
+    local result=$? i name backup
+    trap - EXIT
+    if [[ "$committed" != true && ${#managed_names[@]} -gt 0 ]]; then
+        printf '安装未完成，正在恢复原容器 | Restoring previous containers\n' >&2
+        for ((i=${#managed_names[@]}-1; i>=0; i--)); do
+            name=${managed_names[$i]}
+            backup=${backup_names[$i]}
+            if container_exists "$name"; then
+                docker rm -f "$name" >/dev/null || printf '无法移除新容器 | Cannot remove: %s\n' "$name" >&2
+            fi
+            if [[ -n "$backup" ]] && container_exists "$backup"; then
+                if docker rename "$backup" "$name"; then
+                    if [[ "${previous_running[$i]}" == true ]]; then
+                        docker start "$name" >/dev/null || printf '请手动启动 | Please start: %s\n' "$name" >&2
+                    fi
+                else
+                    printf '原容器保留在 | Previous container retained as: %s\n' "$backup" >&2
+                fi
+            fi
+        done
     fi
-    echo "请输入Selenium最大会话数（默认10） | Please enter the maximum session number (default 10)"
-    read -e webdriver_max_session
-    if [ "$webdriver_max_session" = "" ]; then
-        webdriver_max_session=10
+    if [[ -n "$docker_installer" ]]; then rm -f -- "$docker_installer"; fi
+    if [[ $result -ne 0 ]]; then
+        printf '安装失败，请检查上方错误 | Installation failed; check the errors above\n' >&2
     fi
-    if docker ps -a --format '{{.Names}}' | grep -q '^webdriver$'; then
-    docker rm -f webdriver
+    exit "$result"
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+read_value() {
+    printf '%s\n' "$1"
+    IFS= read -r "$2" || fail '输入已结束 | Input ended unexpectedly'
+}
+
+replace_container() {
+    local name=$1 backup="" running=false state restarts i
+    shift
+    if container_exists "$name"; then
+        running=$(docker inspect -f '{{.State.Running}}' "$name")
+        backup="${name}_backup_$(date +%s)_$$"
+        docker rename "$name" "$backup"
     fi
-    docker pull selenium/standalone-chrome
-    docker run -d --name=webdriver --log-opt max-size=1m --log-opt max-file=1 --shm-size="1g" --restart=always -e SE_NODE_MAX_SESSIONS=$webdriver_max_session -e SE_NODE_OVERRIDE_MAX_SESSIONS=true -e SE_SESSION_RETRY_INTERVAL=1 -e SE_START_VNC=false -p $webdriver_port:4444 selenium/standalone-chrome
-    echo "Webdriver Docker容器部署完成 | Webdriver Docker container deployed"
-fi
-enable_auto_update=$([ "$auto_update" == "y" ] && echo True || echo False)
-if docker ps -a --format '{{.Names}}' | grep -q '^appleauto$'; then
-    docker rm -f appleauto
-fi
-docker pull loadinghtml/appleauto_backend:latest
-docker run -d --name=appleauto --log-opt max-size=1m --log-opt max-file=2 --restart=always --network=host -e API_URL=$api_url -e API_KEY=$api_key -e SYNC_TIME=$sync_time -e AUTO_UPDATE=$enable_auto_update -e LANG=$language -v /var/run/docker.sock:/var/run/docker.sock loadinghtml/appleauto_backend:latest
-if [ $language = "1" ]; then
-  echo "安装完成，容器已启动"
-  echo "默认容器名：appleauto"
-  echo "操作方法："
-  echo "停止容器：docker stop appleauto"
-  echo "重启容器：docker restart appleauto"
-  echo "查看容器日志：docker logs appleauto"
+    managed_names+=("$name")
+    backup_names+=("$backup")
+    previous_running+=("$running")
+    if [[ "$running" == true ]]; then docker stop "$backup" >/dev/null; fi
+    docker run -d --name "$name" "$@"
+    # Catch an immediate crash/restart before discarding the previous container.
+    for ((i=0; i<3; i++)); do
+        sleep 1
+        state=$(docker inspect -f '{{.State.Running}}' "$name")
+        restarts=$(docker inspect -f '{{.RestartCount}}' "$name")
+        [[ "$state" == true && "$restarts" == 0 ]] || fail "容器启动异常 | Container failed to start: $name; docker logs $name"
+    done
+}
+
+printf 'AppleAuto %s\n' "$VERSION"
+printf '请选择语言 | Select language\n1.简体中文\n2.English\n3.Vietnamese\n'
+IFS= read -r language || fail '输入已结束 | Input ended unexpectedly'
+[[ "$language" =~ ^[123]$ ]] || fail '语言必须为 1、2 或 3 | Language must be 1, 2 or 3'
+
+if [[ "$language" == 1 ]]; then
+    read_value '请输入 API URL（管理站点 http[s]://域名）' api_url
+    read_value '请输入 API Key' api_key
+    read_value '是否启用自动更新？(y/n，默认 n)' auto_update
+    read_value '请输入任务同步周期（分钟，默认 15）' sync_time
+    read_value '是否部署 Selenium Docker 容器？(y/n，默认 n)' run_webdriver
 else
-  echo "Installation completed, container started"
-  echo "Default container name: appleauto"
-  echo "Operation method:"
-  echo "Stop: docker stop appleauto"
-  echo "Restart: docker restart appleauto"
-  echo "Check status: docker logs appleauto"
+    read_value 'Enter API URL (http[s]://your-management-site)' api_url
+    read_value 'Enter API Key' api_key
+    read_value 'Enable auto update? (y/n, default n)' auto_update
+    read_value 'Task synchronization period (minutes, default 15)' sync_time
+    read_value 'Deploy Selenium Docker container? (y/n, default n)' run_webdriver
 fi
-exit 0
+
+[[ "$api_url" =~ ^https?://[^/?#[:space:]]+(/[^?#[:space:]]*)?$ ]] || fail 'API URL 格式无效 | Invalid API URL'
+while [[ "$api_url" == */ ]]; do api_url=${api_url%/}; done
+[[ -n "$api_key" ]] || fail 'API Key 不能为空 | API Key cannot be empty'
+sync_time=${sync_time:-15}
+[[ "$sync_time" =~ ^[1-9][0-9]*$ ]] || fail '同步周期必须为正整数 | Synchronization period must be a positive integer'
+auto_update=${auto_update,,}
+run_webdriver=${run_webdriver,,}
+[[ "$auto_update" == y || "$auto_update" == n || -z "$auto_update" ]] || fail '自动更新请输入 y/n | Auto update must be y/n'
+[[ "$run_webdriver" == y || "$run_webdriver" == n || -z "$run_webdriver" ]] || fail '部署 Selenium 请输入 y/n | Selenium selection must be y/n'
+enable_auto_update=False
+if [[ "$auto_update" == y ]]; then enable_auto_update=True; fi
+
+if [[ "$run_webdriver" == y ]]; then
+    read_value 'Selenium 运行端口 | Selenium port (default 4444)' webdriver_port
+    read_value 'Selenium 最大会话数 | Maximum sessions (default 10)' webdriver_max_session
+    webdriver_port=${webdriver_port:-4444}
+    webdriver_max_session=${webdriver_max_session:-10}
+    [[ "$webdriver_port" =~ ^[0-9]{1,5}$ ]] || fail '端口必须为 1—65535 | Port must be 1-65535'
+    webdriver_port=$((10#$webdriver_port))
+    ((webdriver_port >= 1 && webdriver_port <= 65535)) || fail '端口必须为 1—65535 | Port must be 1-65535'
+    [[ "$webdriver_max_session" =~ ^[1-9][0-9]*$ ]] || fail '最大会话数必须为正整数 | Maximum sessions must be a positive integer'
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+    command -v curl >/dev/null 2>&1 || fail '请先安装 curl | Install curl first'
+    docker_installer=$(mktemp)
+    curl -fsSL https://get.docker.com -o "$docker_installer"
+    bash "$docker_installer"
+    if command -v systemctl >/dev/null 2>&1; then systemctl enable --now docker; fi
+fi
+docker info >/dev/null 2>&1 || fail 'Docker 服务不可用或当前用户无权访问 | Docker daemon unavailable or permission denied'
+
+# Pull every required image before touching the current containers.
+docker pull "$BACKEND_IMAGE"
+if [[ "$run_webdriver" == y ]]; then
+    docker pull "$WEBDRIVER_IMAGE"
+    replace_container webdriver \
+        --log-opt max-size=1m --log-opt max-file=1 \
+        --shm-size=1g --restart=always \
+        -e "SE_NODE_MAX_SESSIONS=$webdriver_max_session" \
+        -e SE_NODE_OVERRIDE_MAX_SESSIONS=true \
+        -e SE_SESSION_RETRY_INTERVAL=1 -e SE_START_VNC=false \
+        -p "$webdriver_port:4444" "$WEBDRIVER_IMAGE"
+    printf 'WebDriver 容器已启动 | WebDriver container started\n'
+fi
+
+replace_container appleauto \
+    --log-opt max-size=1m --log-opt max-file=2 \
+    --restart=always --network=host \
+    -e "API_URL=$api_url" -e "API_KEY=$api_key" \
+    -e "SYNC_TIME=$sync_time" -e "AUTO_UPDATE=$enable_auto_update" \
+    -e "LANG=$language" \
+    -v /var/run/docker.sock:/var/run/docker.sock "$BACKEND_IMAGE"
+
+committed=true
+for backup in "${backup_names[@]}"; do
+    if [[ -n "$backup" ]]; then
+        docker rm "$backup" >/dev/null || printf '旧容器备份未清理 | Backup retained: %s\n' "$backup" >&2
+    fi
+done
+printf 'AppleAuto %s 安装完成，容器已启动 | Installation completed\n' "$VERSION"
+printf '停止 | Stop: docker stop appleauto\n重启 | Restart: docker restart appleauto\n日志 | Logs: docker logs appleauto\n'

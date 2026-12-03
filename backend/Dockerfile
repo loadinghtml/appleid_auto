@@ -13,7 +13,7 @@ ENV LANG=1
 ENV AUTO_UPDATE=False
 
 CMD if [ "${AUTO_UPDATE}" = "True" ]; then \
-        python -u unblocker_manager_docker.py -api_url=$API_URL -api_key=$API_KEY -sync_time=$SYNC_TIME -lang=$LANG -auto_update; \
+        python -u unblocker_manager_docker.py -api_url="$API_URL" -api_key="$API_KEY" -sync_time="$SYNC_TIME" -lang="$LANG" -auto_update; \
     else \
-        python -u unblocker_manager_docker.py -api_url=$API_URL -api_key=$API_KEY -sync_time=$SYNC_TIME -lang=$LANG; \
+        python -u unblocker_manager_docker.py -api_url="$API_URL" -api_key="$API_KEY" -sync_time="$SYNC_TIME" -lang="$LANG"; \
     fi

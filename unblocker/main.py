@@ -20,7 +20,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 from proxy_bridge import LocalSocks5Bridge, get_bridge_advertise_host, parse_socks5_proxy
 
 
-VERSION = "v2.0-20251229"
+VERSION = "11.45.15"
 parser = argparse.ArgumentParser(description="")
 parser.add_argument("-api_url", help="API URL")
 parser.add_argument("-api_key", help="API key")
@@ -823,7 +823,7 @@ def notification(content):
             logger.error(f"{lang_text.WXFail}\nError: {e}")
 
 
-ocr = ddddocr.DdddOcr()
+ocr = ddddocr.DdddOcr(show_ad=False)
 
 
 def setup_driver():
@@ -1043,11 +1043,7 @@ def job():
     return
 
 
-logger.info(f"{'=' * 80}\n"
-            f"{lang_text.launch}\n"
-            f"{lang_text.repoAddress}: https://github.com/pplulee/appleid_auto\n"
-            f"{lang_text.TG_Group}: @appleunblocker\n"
-            f"{lang_text.proVersion} https://docs.appleidauto.org/\n")
+logger.info(lang_text.launch)
 logger.info(f"{lang_text.version}: {VERSION}")
 job()
 while True:
