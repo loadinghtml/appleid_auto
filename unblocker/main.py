@@ -350,6 +350,9 @@ class ID:
                 WebDriverWait(driver, 8).until_not(EC.presence_of_element_located((By.CLASS_NAME, "loading")))
             except BaseException:
                 logger.error(lang_text.failOnLoadingPage)
+                api.update_message(self.username, lang_text.failOnLoadingPage)
+                notification(lang_text.failOnLoadingPage)
+                record_error()
                 return False
             try:
                 # 验证码错误
