@@ -1188,47 +1188,59 @@ class MetronController extends BaseController
      */
     public function AccountCheck($request, $response, $args)
     {
-        $response = $response->withHeader('Cache-Control', 'no-store, private');
         $type = $request->getParam('type');
         $key = $request->getParam('key');
-        $settings = MetronSetting::getPublicSetting();
-        $groups = $settings['shared_account'] ?? [];
-        $group = is_string($type) ? ($groups[$type] ?? null) : null;
-        $entry = is_array($group) && (is_string($key) || is_int($key)) ? ($group[$key] ?? null) : null;
-        if (!$this->user || !$this->user->isLogin
-            || ($settings['shared_account_enable'] ?? false) !== true
-            || !is_array($group) || ($group['show'] ?? false) !== true
-            || !is_array($entry) || !is_numeric($entry['class'] ?? null)
-            || $this->user->class < $entry['class'] || ($entry['check'] ?? false) !== true) {
-            return $response->withJson(['ret' => 0, 'msg' => '当前账号不可检测'], 403);
-        }
-        if (!is_string($entry['account'] ?? null) || $entry['account'] === '') {
-            return $response->withJson(['ret' => 0, 'msg' => '账号配置无效']);
-        }
-        $password = $entry['passwd'] ?? null;
-        if ($type === 'AppleID' && !empty($settings['appleauto_share_url'])) {
-            $password = null;
-            foreach ($this->appleAccountsForCheck() as $account) {
-                if (strtolower(trim($account['username'])) === strtolower(trim($entry['account']))) {
-                    $password = $account['password'];
-                    break;
-                }
-            }
-        }
-        if (!is_string($password) || $password === '') {
-            return $response->withJson(['ret' => 0, 'msg' => '无法获取当前密码，请稍后重试']);
-        }
-        return $response->withJson($this->appleAccountChecker()->check($entry['account'], $password));
-    }
 
-    protected function appleAccountsForCheck()
-    {
-        return (new \App\Services\AppleAuto())->accounts(false);
-    }
+        $url = "https://idmsa.apple.com/appleauth/auth/signin";
+        $data = [
+            "accountName" => MetronSetting::get('shared_account')[$type][$key]['account'],
+            "rememberMe" => false,
+            "password" => MetronSetting::get('shared_account')[$type][$key]['passwd'],
+        ];
+        $header = [];
+        $header[] = 'Content-Type: application/json';
+        $header[] = 'Accept: application/json, text/javascript, */*; q=0.01';
+        $header[] = 'Accept-Encoding: gzip, deflate, br';
+        $header[] = 'Accept-Language: zh-CN,zh;q=0.9,und;q=0.8,en;q=0.7';
 
-    protected function appleAccountChecker()
-    {
-        return new \App\Services\AppleAccountCheck();
+        $curl = curl_init();  //初始化curl
+        curl_setopt($curl, CURLOPT_URL, $url); //抓取指定网页
+        curl_setopt($curl, CURLOPT_HEADER, 0);    //显示header
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);    //要求结果为字符串且输出到屏幕上
+        curl_setopt($curl, CURLOPT_POST, 1);  //post提交方式
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $header);  // 发送 header
+        curl_setopt($curl, CURLOPT_AUTOREFERER, 0);//自动设置referer
+        curl_setopt($curl, CURLOPT_ENCODING, "");   //解压缩防止乱码
+        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, 1);//设置跟踪页面的跳转，有时候你打开一个链接，在它内部又会跳到另外一个，就是这样理解
+        curl_setopt($curl, CURLOPT_TIMEOUT, 60);//设置超时限制，防止死循环
+        //curl_setopt($curl, CURLOPT_COOKIEJAR, 'cookie.txt');//获取的cookie 保存到指定的 文件路径，我这里是相对路径，可以是$变量
+        //curl_setopt($curl, CURLOPT_COOKIEFILE, 'cookie.txt');//要发送的cookie文件，注意这里是文件，还一个是变量形式发送
+        //curl_setopt ($curl, CURLOPT_REFERER,$referer_); //在HTTP请求中包含一个'referer'头的字符串。告诉服务器我是从哪个页面链接过来的，服务器籍此可以获得一些信息用于处理。
+        //curl_setopt($curl, CURLOPT_USERAGENT, $_SERVER['HTTP_USER_AGENT']); // 模拟用户使用的浏览器
+        curl_setopt($curl, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.130 Safari/537.36'); // 模拟使用的浏览器
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);    // 跳过证书检查
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);    // 从证书中检查SSL加密算法是否存在
+        curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($data));   //设置表单
+
+        $done = curl_exec($curl); //运行curl
+        //preg_match('/Set-Cookie:(.*);/iU',$content,$str); //这里采用正则匹配来获取cookie并且保存它到变量$str里，这就是为什么上面可以发送cookie变量的原因
+        //$cookie = $str[1]; //获得COOKIE（SESSIONID）
+
+        curl_close($curl);    // 关闭curl
+
+        $res_array = json_decode($done, true);
+
+        if ($res_array['authType'] == 'sa') {
+            $res = ['ret' => 1, 'code' => 'sa', 'msg' => '账号状态正常'];
+        }
+        if ($res_array['serviceErrors'][0]['code'] == '-20209') {
+            $res = ['ret' => 0, 'code' => '-20209', 'msg' => 'Apple ID 已被锁定'];
+        }
+        if ($res_array['serviceErrors'][0]['code'] == '-20101') {
+            $res = ['ret' => 0, 'code' => '-20101', 'msg' => 'Apple ID 或密码不正确'];
+        }
+
+        return $response->getBody()->write(json_encode($res, JSON_UNESCAPED_UNICODE));
     }
 
     /**

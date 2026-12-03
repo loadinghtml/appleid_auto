@@ -15,14 +15,13 @@
 
 ## 2. 安装适配文件
 
-以本目录为起点，将以下 8 个文件按相对路径复制到 Metron 面板根目录：
+以本目录为起点，将以下 7 个文件按相对路径复制到 Metron 面板根目录：
 
 | 文件 | 用途 |
 | --- | --- |
 | `src/Services/AppleAuto.php` | 统一请求分享 API |
 | `src/Controllers/UserController.php` | 获取账号、渲染共享页面及处理首页空列表 |
-| `src/Controllers/MetronController.php` | 校验账号检测权限并获取当前密码 |
-| `src/Services/AppleAccountCheck.php` | 执行 Apple 账号检测，验证 TLS 并处理异常 |
+| `src/Controllers/MetronController.php` | 保持原版 check 检测逻辑 |
 | `app/routes.php` | 注册共享账号页面路由 |
 | `resources/views/metron/user/shared_account.tpl` | 原版共享账号页面 |
 | `resources/views/metron/user/tutorial/iOS/Shadowrocket.tpl` | iOS 教程模板 |
@@ -76,7 +75,7 @@ $_MT['shared_account'] = [
 - `passwd`：不需要手动填写真实密码，渲染页面时由 AppleAuto 数据替换。
 - `class`：允许查看该账号的最低会员等级，示例为 1 级。
 - `hidepawd`：`true` 时显示原版“点击复制后在密码框粘贴”，`false` 时直接显示密码。
-- `check`：`false` 时隐藏“检测账号”并禁止直接请求；设为 `true` 时，达到该账号等级的会员可主动检测。启用 AppleAuto 时，检测会按邮箱重新获取最新密码，不会提交配置中的旧密码。检测属于 Apple 登录请求，不会执行解锁或改密。
+- `check`：保持 Metron 原版按钮开关和检测逻辑。检测使用配置中的固定 `account`、`passwd`，与 AppleAuto 动态密码同步分离；不使用时保持 `false`。
 
 多个 AppleID 可在该分组内继续添加账号数组，每项分别设置邮箱、名称和权限。程序按邮箱匹配，不会将第一条密码应用到所有账号。
 
@@ -102,14 +101,10 @@ curl -i \
 - 返回账号列表但页面未获取到密码：检查配置邮箱是否匹配，账号是否处于正常状态。
 - 请求失败：检查网络、PHP `allow_url_fopen` 和 CA 证书。保持 HTTPS 证书验证开启。
 
-分享 API 请求超时为 5 秒。获取失败、账号异常或未匹配时显示失败提示，不使用配置中的旧密码；首页空列表显示空账号密码。共享页面禁止缓存，不使用 JS 定时刷新。仅浏览页面不会触发 Apple 登录；主动点击检测时才调用 Apple 登录接口，检测请求最多等待 15 秒，未知响应或网络错误返回失败提示。
+分享 API 请求超时为 5 秒。获取失败、账号异常或未匹配时显示失败提示，不使用配置中的旧密码；首页空列表显示空账号密码。共享页面禁止缓存，不使用 JS 定时刷新。仅浏览页面不会触发 Apple 登录；主动点击检测时才调用 Apple 登录接口，检测行为保持 Metron 原版。
 
 此目录只包含 AppleAuto 相关适配，不包含客户端登录、限流、令牌撤销、ClashMeta 或专用订阅改动。完整控制器如需与已有定制合并，请保留站点自身的其他逻辑。
 
-## 账号检测与诊断提示
+账号检测已恢复原版，不再使用 `AppleAccountCheck.php`、`status=false` 检测适配或诊断服务。原版 `check=false` 只控制按钮显示，不提供此前新增的服务端开关校验。AppleAuto 分享密码同步、正常账号过滤、手动刷新、教程动态数据及首页空数组处理保持不变。
 
-页面展示仍只使用 `status=true` 的正常账号。主动检测时，允许读取分享 API 中 `status=false` 的账号当前保存的密码，按邮箱匹配后再向 Apple 检测；这样账号异常或检查结果过期时也能执行检测。此标记不等于密码不存在，也不证明密码错误。接口失败、邮箱未匹配、密码为空或权限不满足时仍停止检测，不使用配置中的旧密码。
-
-检测失败会区分网络/超时、CA 证书（cURL 错误号）、HTTP 403/429 拒绝、HTTP 服务异常、非 JSON 响应、未支持的 Apple 错误码及认证流程。返回的诊断不包含密码或完整上游响应。HTTP 拒绝和未知认证流程不直接判定为账号锁定、密码错误或 IP 被封；原有正常、锁定和密码错误三种明确结果保留。
-
-已有部署更新 `src/Services/AppleAuto.php`、`src/Services/AppleAccountCheck.php`、`src/Controllers/MetronController.php`；有控制器定制时只合并账号检测相关方法。无需新增依赖或修改私人配置，页面样式与静态账号检测功能保持不变。必要时重载 PHP OPcache 后再测试。
+已有部署替换 `src/Controllers/MetronController.php`，有定制时只恢复 `AccountCheck()` 并移除两个检测辅助方法。`src/Services/AppleAccountCheck.php` 已不再引用，可删除；不要删除仍用于密码同步的 `AppleAuto.php`。若曾试装独立 App Store 检测包，移除其配置引用并停止独立服务。必要时重载 PHP OPcache。
