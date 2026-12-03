@@ -14,7 +14,7 @@ class AppleAuto
         $this->shareOrigin = $settings['appleauto_share_origin'] ?? ($_ENV['baseUrl'] ?? '');
     }
 
-    public function accounts()
+    public function accounts($onlyHealthy = true)
     {
         try {
             $data = json_decode($this->request(), true);
@@ -25,7 +25,7 @@ class AppleAuto
             }
             $accounts = [];
             foreach ($data['accounts'] as $account) {
-                if (!is_array($account) || ($account['status'] ?? false) !== true
+                if (!is_array($account) || ($onlyHealthy && ($account['status'] ?? false) !== true)
                     || !isset($account['username'], $account['password'])
                     || !is_string($account['username']) || !is_string($account['password'])
                     || $account['username'] === '' || $account['password'] === '') {

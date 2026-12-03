@@ -1223,7 +1223,7 @@ class MetronController extends BaseController
 
     protected function appleAccountsForCheck()
     {
-        return (new \App\Services\AppleAuto())->accounts();
+        return (new \App\Services\AppleAuto())->accounts(false);
     }
 
     protected function appleAccountChecker()
